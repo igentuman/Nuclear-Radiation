@@ -222,7 +222,7 @@ dependencies {
     compileOnly "curse.maven:modern-industrialization-405388:8863289"
 
     dependencies {
-        implementation "maven.modrinth:3rXU9gz8:ZLwuD5gm"
+        implementation "maven.modrinth:3rXU9gz8:bk31iEeA"
     }
     compileOnly "curse.maven:sable-immersive-portals-compat-1622922:8502597"
 

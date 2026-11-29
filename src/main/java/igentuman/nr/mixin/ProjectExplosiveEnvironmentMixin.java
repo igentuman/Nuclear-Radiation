@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Map;
 
-@Mixin(targets = "lil1llilol11.lo1i1iloioil.l01lil10iil0oi1i11lo0lol", remap = false)
+@Mixin(targets = "lil1llilol11.lo1i1iloioil.l10i10loo1oloi100li1ol0o", remap = false)
 public abstract class ProjectExplosiveEnvironmentMixin {
     @Inject(method = "onWorldTick", at = @At("HEAD"), cancellable = true, remap = false)
     private static void nr$stopContaminationTick(LevelTickEvent.Post event, CallbackInfo ci) {

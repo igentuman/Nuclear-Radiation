@@ -91,6 +91,10 @@ public final class DefaultArmorProtections {
         addCustom(list, "the_wasteland_reworked:hazmat_suit_chestplate", 0.85, 1, 1, 0.85, false);
         addCustom(list, "the_wasteland_reworked:hazmat_suit_leggings", 0.85, 1, 1, 0.85, false);
         addCustom(list, "the_wasteland_reworked:hazmat_suit_boots", 0.85, 1, 1, 0.85, false);
+        addCustom(list, "projectexplosive:hazmat_hood", 0.9, 1, 1, 0.90, true);
+        addCustom(list, "projectexplosive:hazmat_suit", 0.9, 1, 1, 0.90, false);
+        addCustom(list, "projectexplosive:hazmat_trousers", 0.9, 1, 1, 0.90, false);
+        addCustom(list, "projectexplosive:hazmat_boots", 0.9, 1, 1, 0.90, false);
         return list;
     }
 

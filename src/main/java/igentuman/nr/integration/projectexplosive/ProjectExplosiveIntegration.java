@@ -14,7 +14,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class ProjectExplosiveIntegration {
-    private static final String CONFIG_CLASS = "lil1llilol11.lo1i1iloioil.liooillio0101i10iiio010l";
+    private static final String CONFIG_CLASS = "lil1llilol11.lo1i1iloioil.lii011ooilii01il01olioo0";
 
     private ProjectExplosiveIntegration() {}
 

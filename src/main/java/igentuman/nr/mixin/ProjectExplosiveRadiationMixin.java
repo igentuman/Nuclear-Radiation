@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(targets = "lil1llilol11.lo1i1iloioil.l1i1l11ii11o111oiilolil1", remap = false)
+@Mixin(targets = "lil1llilol11.lo1i1iloioil.l1ol100ioooli01o1i11oo0i", remap = false)
 public abstract class ProjectExplosiveRadiationMixin {
     @Inject(method = "onWorldTick", at = @At("HEAD"), cancellable = true, remap = false)
     private static void nr$stopWorldRadiationTick(LevelTickEvent.Post event, CallbackInfo ci) {
