@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="nr_chunk_scan_smoke"
+version="1"
+displayName="Nuclear Radiation Chunk Scan Smoke Test"

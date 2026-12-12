@@ -1,6 +1,7 @@
 package igentuman.nr.events;
 
 import igentuman.nr.api.DecayGraph;
+import igentuman.nr.api.binding.Bindings;
 import igentuman.nr.api.binding.RadiationBindings;
 import igentuman.nr.block.CreativeRadSourceBlockEntity;
 import igentuman.nr.config.RadiationConfig;
@@ -29,6 +30,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 
 public class RadSourceEvents {
 
@@ -146,9 +148,10 @@ public class RadSourceEvents {
         long spawnTick = server.getGameTime();
         int minSection = chunk.getMinSection();
         LevelChunkSection[] sections = chunk.getSections();
+        Predicate<BlockState> hasCandidate = state -> hasSourceBinding(state, blockEnabled, fluidEnabled);
         for (int si = 0; si < sections.length; si++) {
             LevelChunkSection section = sections[si];
-            if (section == null || section.hasOnlyAir()) continue;
+            if (section == null || section.hasOnlyAir() || !section.maybeHas(hasCandidate)) continue;
             int baseY = (minSection + si) << 4;
             for (int lx = 0; lx < 16; lx++) {
                 for (int lz = 0; lz < 16; lz++) {
@@ -182,5 +185,13 @@ public class RadSourceEvents {
                 }
             }
         }
+    }
+
+    private static boolean hasSourceBinding(BlockState state, boolean blockEnabled, boolean fluidEnabled) {
+        if (state.isAir()) return false;
+        if (blockEnabled && Bindings.resolvedBlock(state.getBlock()) != null) return true;
+        if (!fluidEnabled) return false;
+        FluidState fluid = state.getFluidState();
+        return !fluid.isEmpty() && Bindings.resolvedFluid(fluid.getType()) != null;
     }
 }

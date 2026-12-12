@@ -31,6 +31,10 @@ sourceSets {
     sableServerDev {
         runtimeClasspath += main.runtimeClasspath
     }
+    chunkScanSmoke {
+        compileClasspath += main.output + main.compileClasspath
+        runtimeClasspath += main.runtimeClasspath
+    }
 }
 
 repositories {
@@ -108,6 +112,13 @@ neoForge {
 
     // accessTransformers = project.files('src/main/resources/META-INF/accesstransformer.cfg')
 
+    def radiationMod = mods.create(project.mod_id) {
+        sourceSet(sourceSets.main)
+    }
+    def chunkScanSmokeMod = mods.create('nr_chunk_scan_smoke') {
+        sourceSet(sourceSets.chunkScanSmoke)
+    }
+
     runs {
         client {
             client()
@@ -136,17 +147,20 @@ neoForge {
             programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
         }
 
+        chunkScanSmoke {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.chunkScanSmoke
+            loadedMods = [radiationMod, chunkScanSmokeMod]
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'nr_chunk_scan_smoke'
+            systemProperty 'nr.chunkScanBaseline', providers.gradleProperty('chunkScanBaseline').orElse('false').get()
+        }
+
         configureEach {
+            if (name != 'chunkScanSmoke') loadedMods = [radiationMod]
             systemProperty 'forge.logging.markers', 'REGISTRIES'
             gameDirectory = project.file(name == 'client' ? 'run/client-portals' :
                     name == 'clientSable' ? 'run/client' : "run/${name}")
             logLevel = org.slf4j.event.Level.DEBUG
-        }
-    }
-
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
         }
     }
 }
