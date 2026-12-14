@@ -49,10 +49,24 @@ public final class EntityDoseProcessor {
     private static final double EMA_ALPHA = 0.2;
     private static final double RATE_GAIN = 72.0;
     private static final double CAREER_DECAY_LN2_PER_HOUR = 0.6931471805599453;
+    private static final double NEARBY_PLAYER_DOSE_MULTIPLIER = 0.5;
 
-    public static void tick(ServerLevel level, LivingEntity entity, long now, int intervalTicks) {
-        if (EntityIgnoreFilter.shouldSkip(entity)) return;
+    public record PlayerEmitter(ServerPlayer player, InventoryRadCache.CarriedActivity activity) {}
 
+    public static List<PlayerEmitter> collectPlayerEmitters(ServerLevel level, long now) {
+        if (!RadiationConfig.inventoryRadiationEnabled() || level.players().isEmpty()) return List.of();
+        List<PlayerEmitter> emitters = new ArrayList<>();
+        for (ServerPlayer player : level.players()) {
+            if (player.level() != level || !player.isAlive() || player.isSpectator()
+                    || EntityIgnoreFilter.shouldSkip(player)) continue;
+            InventoryRadCache.CarriedActivity activity = InventoryRadCache.scanCarriedActivity(player, now);
+            if (!activity.isEmpty()) emitters.add(new PlayerEmitter(player, activity));
+        }
+        return emitters;
+    }
+
+    public static void tick(ServerLevel level, LivingEntity entity, long now, int intervalTicks,
+                            List<PlayerEmitter> emitters) {
         EntityRadiationData data = entity.getData(NRAttachments.ENTITY_RADIATION.get());
 
         MedicineEffectsApplier.apply(entity, data, intervalTicks);
@@ -65,7 +79,7 @@ public final class EntityDoseProcessor {
         ExternalResult ext = computeExternal(level, entity, gyPerBqSec, intervalSeconds, armor);
         double svInternal = computeInternal(data, gyPerBqSec, intervalSeconds, now);
         Dose inventory = computeInventory(entity, gyPerBqSec, intervalSeconds, now, armor);
-        Dose nearby = computeNearbyEntities(level, entity, gyPerBqSec, intervalSeconds, armor, now);
+        Dose nearby = computeNearbyPlayers(level, entity, gyPerBqSec, intervalSeconds, armor, emitters);
         Dose contamination = computeContamination(level, entity, gyPerBqSec, intervalSeconds, armor);
         Dose background = backgroundRadiation(level, entity, intervalSeconds, armor);
 
@@ -363,11 +377,11 @@ public final class EntityDoseProcessor {
         return new Dose(sv, svAmbient);
     }
 
-    private static Dose computeNearbyEntities(ServerLevel level, LivingEntity self,
-                                                double gyPerBqSec, double intervalSeconds,
-                                                ArmorProtectionRegistry.Protection armor,
-                                                long now) {
-        if (!RadiationConfig.inventoryRadiationEnabled()) return new Dose(0.0, 0.0);
+    private static Dose computeNearbyPlayers(ServerLevel level, LivingEntity self,
+                                             double gyPerBqSec, double intervalSeconds,
+                                             ArmorProtectionRegistry.Protection armor,
+                                             List<PlayerEmitter> emitters) {
+        if (emitters.isEmpty() || !RadiationConfig.inventoryRadiationEnabled()) return new Dose(0.0, 0.0);
         double radius = RadiationConfig.MAX_SOURCE_RADIUS_M.get();
         AABB box = self.getBoundingBox().inflate(radius);
         Vec3 selfEye = self.getEyePosition();
@@ -376,14 +390,10 @@ public final class EntityDoseProcessor {
         double r2 = radius * radius;
         double sv = 0.0;
         double svAmbient = 0.0;
-        for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class, box)) {
-            if (other == self) continue;
-            if (EntityIgnoreFilter.shouldSkip(other)) continue;
-            InventoryRadCache cache = InventoryRadCache.get(other);
-            cache.rescan(other, now);
-            double bqX = cache.bqXRay();
-            double bqN = cache.bqNeutron();
-            if (bqX == 0.0 && bqN == 0.0) continue;
+        for (PlayerEmitter emitter : emitters) {
+            ServerPlayer other = emitter.player();
+            if (other == self || other.level() != level || !other.isAlive() || other.isSpectator()) continue;
+            if (!box.intersects(other.getBoundingBox()) || level.getEntity(other.getId()) != other) continue;
             Vec3 otherPos = other.getEyePosition();
             double dx = otherPos.x - selfEye.x;
             double dy = otherPos.y - selfEye.y;
@@ -392,12 +402,13 @@ public final class EntityDoseProcessor {
             if (d2 > r2) continue;
             double falloff = 1.0 / (d2 + 1.0);
             AttenuationResult att = ShieldingRaycast.cast(level, selfEye, otherPos);
-            double svX = bqX * falloff * gyPerBqSec * DEFAULT_Q.qXRay * intervalSeconds * att.xrayPass();
-            double svN = bqN * falloff * gyPerBqSec * DEFAULT_Q.qNeutron * intervalSeconds * att.neutronPass();
+            InventoryRadCache.CarriedActivity activity = emitter.activity();
+            double svX = activity.xrayBq() * falloff * gyPerBqSec * DEFAULT_Q.qXRay * intervalSeconds * att.xrayPass();
+            double svN = activity.neutronBq() * falloff * gyPerBqSec * DEFAULT_Q.qNeutron * intervalSeconds * att.neutronPass();
             svAmbient += svX + svN;
             sv += svX * xrayMul + svN * neutronMul;
         }
-        return new Dose(sv, svAmbient);
+        return new Dose(sv * NEARBY_PLAYER_DOSE_MULTIPLIER, svAmbient * NEARBY_PLAYER_DOSE_MULTIPLIER);
     }
 
     private static final double SPATIAL_NOISE_SCALE = 1.0 / 64.0;

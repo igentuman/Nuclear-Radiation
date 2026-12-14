@@ -15,6 +15,10 @@ public class VanillaSlotProvider implements IInventoryRadSlotProvider {
 
     @Override
     public Stream<RadiatedSlot> slots(LivingEntity entity) {
+        return carriedSlots(entity).stream();
+    }
+
+    static List<RadiatedSlot> carriedSlots(LivingEntity entity) {
         List<RadiatedSlot> out = new ArrayList<>();
 
         for (EquipmentSlot slot : EquipmentSlot.values()) {
@@ -43,6 +47,6 @@ public class VanillaSlotProvider implements IInventoryRadSlotProvider {
             if (!main.isEmpty()) out.add(new RadiatedSlot(main, SlotFactors.HELD_MAIN, false));
         }
 
-        return out.stream();
+        return out;
     }
 }

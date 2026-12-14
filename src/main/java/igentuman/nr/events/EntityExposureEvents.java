@@ -1,8 +1,9 @@
 package igentuman.nr.events;
 
 import igentuman.nr.config.RadiationConfig;
-import igentuman.nr.radiation.simulation.inventory.InventoryRadCache;
 import igentuman.nr.radiation.simulation.entity.EntityDoseProcessor;
+import igentuman.nr.radiation.simulation.entity.EntityIgnoreFilter;
+import igentuman.nr.radiation.simulation.inventory.InventoryRadCache;
 import igentuman.nr.radiation.storage.EntityRadiationData;
 import igentuman.nr.radiation.storage.NRAttachments;
 import net.minecraft.server.level.ServerLevel;
@@ -29,22 +30,16 @@ public class EntityExposureEvents {
         if (!stagger && now % interval != 0) return;
         List<Entity> entities = Lists.newArrayList(server.getAllEntities());
 
-        if (!stagger) {
-            for (Entity entity : entities) {
-                if (!entity.isAlive()) continue;
-                if (!(entity instanceof LivingEntity living)) continue;
-                EntityDoseProcessor.tick(server, living, now, interval);
-            }
-            return;
-        }
-
-        int bucket = (int) Math.floorMod(now, interval);
+        int bucket = Math.floorMod(now, interval);
+        List<EntityDoseProcessor.PlayerEmitter> emitters = null;
         for (Entity entity : entities) {
-            if (!entity.isAlive()) continue;
             if (!(entity instanceof LivingEntity living)) continue;
-            int entityBucket = Math.floorMod(entity.getId(), interval);
-            if (entityBucket != bucket) continue;
-            EntityDoseProcessor.tick(server, living, now, interval);
+            if (stagger && Math.floorMod(living.getId(), interval) != bucket) continue;
+            if (!living.isAlive() || living.level() != server || EntityIgnoreFilter.shouldSkip(living)) continue;
+            if (emitters == null) {
+                emitters = EntityDoseProcessor.collectPlayerEmitters(server, now);
+            }
+            EntityDoseProcessor.tick(server, living, now, interval, emitters);
         }
     }
 

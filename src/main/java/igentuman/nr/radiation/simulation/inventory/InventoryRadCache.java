@@ -7,6 +7,7 @@ import igentuman.nr.api.isotope.IsotopeRegistry;
 import igentuman.nr.api.isotope.IsotopeStack;
 import igentuman.nr.util.Units;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.LinkedHashMap;
@@ -100,11 +101,42 @@ public class InventoryRadCache {
         this.lastScanTick = now;
     }
 
+    public record CarriedActivity(double xrayBq, double neutronBq) {
+        public boolean isEmpty() {
+            return xrayBq == 0.0 && neutronBq == 0.0;
+        }
+    }
+
+    public static CarriedActivity scanCarriedActivity(Player player, long now) {
+        double xrayBq = 0.0;
+        double neutronBq = 0.0;
+        for (RadiatedSlot slot : VanillaSlotProvider.carriedSlots(player)) {
+            ItemStack stack = slot.stack();
+            RadiationComponent component = stack.get(RadiationComponent.TYPE.get());
+            RadiationComponent decayed = decayComponent(component, now);
+            RadiationProfile profile = decayed != component ? decayed.toProfile(0L) : RadiationBindings.of(stack);
+            if (profile.isEmpty()) continue;
+            double count = stack.getCount();
+            for (IsotopeStack isotopeStack : profile.stacks()) {
+                double bq = isotopeStack.currentActivityBq() * count * slot.slotFactor();
+                if (bq == 0.0) continue;
+                xrayBq += bq * isotopeStack.isotope().xRayStrength();
+                neutronBq += bq * isotopeStack.isotope().neutronStrength();
+            }
+        }
+        return new CarriedActivity(xrayBq, neutronBq);
+    }
+
     private static void advanceComponentDecay(ItemStack stack, long now) {
-        RadiationComponent comp = stack.get(RadiationComponent.TYPE.get());
-        if (comp == null || comp.isEmpty()) return;
+        RadiationComponent component = stack.get(RadiationComponent.TYPE.get());
+        RadiationComponent decayed = decayComponent(component, now);
+        if (decayed != component) stack.set(RadiationComponent.TYPE.get(), decayed);
+    }
+
+    private static RadiationComponent decayComponent(RadiationComponent comp, long now) {
+        if (comp == null || comp.isEmpty()) return comp;
         long delta = now - comp.lastTick();
-        if (delta <= 0) return;
+        if (delta <= 0) return comp;
         Map<String, Double> updated = new LinkedHashMap<>();
         boolean changed = false;
         for (Map.Entry<String, Double> e : comp.atomsByIsotope().entrySet()) {
@@ -114,8 +146,7 @@ public class InventoryRadCache {
             if (Math.abs(decayed - e.getValue()) / Math.max(1.0, e.getValue()) > 1.0e-6) changed = true;
             updated.put(e.getKey(), decayed);
         }
-        if (!changed) return;
-        stack.set(RadiationComponent.TYPE.get(), new RadiationComponent(updated, now));
+        return changed ? new RadiationComponent(updated, now) : comp;
     }
 
     private static int computeHash(LivingEntity entity) {

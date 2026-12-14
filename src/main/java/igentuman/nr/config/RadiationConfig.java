@@ -86,7 +86,7 @@ public final class RadiationConfig {
                 "Disabling a feature stops it from registering/ticking world state, which can improve server performance.");
         CONTAINER_RADIATION_ENABLED = b.comment("Radioactive items sitting in containers (chests, barrels, etc.) act as world radiation sources")
                 .define("container_radiation", true);
-        INVENTORY_RADIATION_ENABLED = b.comment("Radioactive items carried in an entity's inventory/armor/hands irradiate that entity (and nearby entities)")
+        INVENTORY_RADIATION_ENABLED = b.comment("Radioactive items irradiate their holder. Items carried by players also irradiate nearby entities at half strength.")
                 .define("inventory_radiation", true);
         BLOCK_RADIATION_ENABLED = b.comment("Placed radioactive blocks act as world radiation sources (including direct contact when stood on)")
                 .define("block_radiation", true);
