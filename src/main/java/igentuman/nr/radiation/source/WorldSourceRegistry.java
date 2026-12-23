@@ -27,6 +27,7 @@ import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +50,7 @@ public class WorldSourceRegistry {
     private final Map<UUID, DecayGraph.WorldRadSource> byId = new HashMap<>();
     private final Map<Long, DecayGraph.WorldRadSource> byBlock = new HashMap<>();
     private final Map<UUID, ItemEntityRadSource> byItemEntity = new HashMap<>();
+    private final Map<UUID, DecayGraph.WorldRadSource> plotSources = new LinkedHashMap<>();
     private final Map<UUID, DecayGraph.WorldRadSource> gasEmitters = new HashMap<>();
     private final Set<ChunkPos> contaminatedChunks = new HashSet<>();
     private final ArrayDeque<UUID> falloutCleanup = new ArrayDeque<>();
@@ -69,6 +71,7 @@ public class WorldSourceRegistry {
             }
             remove(old.getId());
         }
+        if (byId.containsKey(s.getId())) remove(s.getId());
         byId.put(s.getId(), s);
         if (s instanceof ItemEntityRadSource ie) {
             byItemEntity.put(ie.entityUuid(), ie);
@@ -76,13 +79,18 @@ public class WorldSourceRegistry {
             byBlock.put(pkey, s);
         }
         updateGasEmitter(s);
-        Vec3 globalPos = SableIntegration.projectPosition(level, s.emissionCenter());
+        Vec3 globalPos = s.emissionCenter();
+        if (SableIntegration.isInPlotGrid(level, globalPos)) {
+            plotSources.put(s.getId(), s);
+            globalPos = SableIntegration.projectPosition(level, globalPos);
+        }
         RadiationSimulator.get().addSource(level, s, globalPos);
     }
 
     public synchronized void remove(UUID id) {
         DecayGraph.WorldRadSource s = byId.remove(id);
         if (s == null) return;
+        plotSources.remove(id);
         gasEmitters.remove(id);
         if (s instanceof ItemEntityRadSource ie) {
             byItemEntity.remove(ie.entityUuid());
@@ -92,10 +100,9 @@ public class WorldSourceRegistry {
         RadiationSimulator.get().removeSource(level, id);
     }
 
-    // Re-indexes sources whose sub-level moved to a different chunk since last tick.
-    // Called every tick from RadSourceEvents.onLevelTick() — cheap, only re-buckets on chunk change.
     public synchronized void tickSableSync(ServerLevel server) {
-        for (DecayGraph.WorldRadSource s : byId.values()) {
+        if (plotSources.isEmpty()) return;
+        for (DecayGraph.WorldRadSource s : plotSources.values()) {
             Vec3 newGlobal = SableIntegration.projectPosition(server, s.emissionCenter());
             RadiationSimulator.get().updateSourcePosition(server, s.getId(), newGlobal);
         }

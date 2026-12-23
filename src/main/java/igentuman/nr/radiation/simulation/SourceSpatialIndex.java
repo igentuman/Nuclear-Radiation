@@ -36,8 +36,8 @@ public class SourceSpatialIndex {
     }
 
     public synchronized void updateGlobalPosition(UUID id, Vec3 newGlobalPos) {
-        if (!byId.containsKey(id)) return;
         Vec3 old = globalPosById.get(id);
+        if (newGlobalPos.equals(old) || !byId.containsKey(id)) return;
         long newKey = chunkKey(newGlobalPos);
         if (old != null && chunkKey(old) == newKey) {
             globalPosById.put(id, newGlobalPos);
