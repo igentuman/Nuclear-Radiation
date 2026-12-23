@@ -115,7 +115,7 @@ public final class EntityDoseProcessor {
             RadiationEffects.apply(entity, data.svPerHour(), data.svTotalCareer());
         }
 
-        LungProcessor.tick(level, entity, data.decayMultiplier(), now, intervalTicks);
+        LungProcessor.tick(level, entity, armor.protectsFromGas(), data.decayMultiplier(), now, intervalTicks);
 
         MutationProcessor.tryMutate(level, entity, data);
 

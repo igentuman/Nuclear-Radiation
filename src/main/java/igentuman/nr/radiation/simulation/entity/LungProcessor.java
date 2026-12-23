@@ -4,7 +4,6 @@ import igentuman.nr.registry.NRDamageTypes;
 import igentuman.nr.registry.NRSounds;
 import igentuman.nr.registry.RadiationTags;
 import igentuman.nr.config.RadiationConfig;
-import igentuman.nr.api.shielding.ArmorProtectionRegistry;
 import igentuman.nr.radiation.storage.LungPollutionData;
 import igentuman.nr.radiation.storage.NRAttachments;
 import igentuman.nr.radiation.source.WorldSourceRegistry;
@@ -19,12 +18,8 @@ public final class LungProcessor {
 
     private LungProcessor() {}
 
-    public static void tick(ServerLevel level, LivingEntity entity, double purgeMultiplier,
+    public static void tick(ServerLevel level, LivingEntity entity, boolean gasProtection, double purgeMultiplier,
                             long now, int intervalTicks) {
-        LungPollutionData lung = entity.getData(NRAttachments.LUNG_POLLUTION.get());
-
-        boolean gasProtection = ArmorProtectionRegistry.summed(entity).protectsFromGas();
-
         double add = 0.0;
         if (!gasProtection) {
             if (WorldSourceRegistry.get(level).inGasCloud(entity.position())
@@ -36,10 +31,13 @@ public final class LungProcessor {
             }
         }
 
-        double recovery = RadiationConfig.LUNG_RECOVERY_PER_INTERVAL.get() * Math.max(1.0, purgeMultiplier);
-        lung.add(add - recovery);
-
-        applyStageEffects(level, entity, lung.pollution(), now, intervalTicks);
+        var type = NRAttachments.LUNG_POLLUTION.get();
+        LungPollutionData lung = add > 0.0 ? entity.getData(type) : entity.getExistingDataOrNull(type);
+        if (lung != null && (add > 0.0 || lung.pollution() > 0.0)) {
+            double recovery = RadiationConfig.LUNG_RECOVERY_PER_INTERVAL.get() * Math.max(1.0, purgeMultiplier);
+            lung.add(add - recovery);
+        }
+        applyStageEffects(level, entity, lung == null ? 0.0 : lung.pollution(), now, intervalTicks);
     }
 
     private static final int COUGH_INTERVAL_MID = 800;
