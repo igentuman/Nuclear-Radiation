@@ -1,5 +1,6 @@
 package igentuman.nr.client;
 
+import igentuman.nr.config.NRClientConfig;
 import igentuman.nr.items.DosimeterItem;
 import igentuman.nr.items.GeigerCounterItem;
 import igentuman.nr.network.ClientRadiationCache;
@@ -42,8 +43,8 @@ public class RadiationHudLayer implements GuiLayer {
         if (geigerPresent) {
             double ambientSvh = ClientRadiationCache.svPerHourAmbient();
             double cpm = GeigerCounterItem.svhToCpm(ambientSvh);
-            int x = 4;
-            int y = 4;
+            int x = 4 + NRClientConfig.GEIGER_OFFSET_X.get();
+            int y = 4 + NRClientConfig.GEIGER_OFFSET_Y.get();
             graphics.text(font, Component.translatable("hud.nuclear_radiation.rate", TextUtils.formatSvPerHour(ambientSvh)),
                     x, y, colorForRate(ambientSvh), true);
             y += 10;
@@ -59,9 +60,9 @@ public class RadiationHudLayer implements GuiLayer {
             Component rateStr = Component.translatable("hud.nuclear_radiation.rate", TextUtils.formatSvPerHour(svh));
 
             int screenW = graphics.guiWidth();
-            int screenH = graphics.guiHeight();
-            int barX = (screenW - BAR_WIDTH) / 2;
-            int barY = screenH - 62;
+            int offsetX = NRClientConfig.DOSIMETER_OFFSET_X.get();
+            int barX = (screenW - BAR_WIDTH) / 2 + offsetX;
+            int barY = graphics.guiHeight() - 62 + NRClientConfig.DOSIMETER_OFFSET_Y.get();
 
             graphics.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, 0xAA000000);
             graphics.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT, 0xFF222222);
@@ -75,9 +76,9 @@ public class RadiationHudLayer implements GuiLayer {
 
             int textY = barY + BAR_HEIGHT + 4;
             graphics.text(font, totalStr,
-                    (screenW - font.width(totalStr)) / 2, textY, 0xFFFFFFFF, true);
+                    (screenW - font.width(totalStr)) / 2 + offsetX, textY, 0xFFFFFFFF, true);
             graphics.text(font, rateStr,
-                    (screenW - font.width(rateStr)) / 2, textY + 10, rateColor, true);
+                    (screenW - font.width(rateStr)) / 2 + offsetX, textY + 10, rateColor, true);
         }
     }
 

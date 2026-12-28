@@ -1,0 +1,6 @@
+{
+  "_comment": "Overridden by the KubeJS fixture (KubeJS bindings win over datapack JSON).",
+  "type": "item",
+  "target": "minecraft:prismarine_shard",
+  "isotopes": { "nr:h_3": { "atoms": 1.0E10 } }
+}

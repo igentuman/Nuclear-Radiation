@@ -1,0 +1,9 @@
+{
+  "_comment": "Test-only isotope: pure x-ray emitter, 2000-year half-life (static, so activity is constant during tests). 1e24 atoms ~= 1.1e13 Bq.",
+  "alpha": 0.0,
+  "beta": 0.0,
+  "xray": 1.0,
+  "neutron": 0.0,
+  "half_life_ticks": 1262304000000,
+  "quality": { "xray": 1.0, "beta": 1.0, "alpha": 20.0, "neutron": 10.0 }
+}

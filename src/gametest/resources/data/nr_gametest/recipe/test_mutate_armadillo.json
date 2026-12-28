@@ -1,0 +1,8 @@
+{
+  "type": "nuclear_radiation:mutation",
+  "input": { "entity": "minecraft:armadillo" },
+  "result": { "entity": "minecraft:turtle" },
+  "total_dose_sv": 0.5,
+  "min_sv_per_hour": 0.0,
+  "chance": 1.0
+}

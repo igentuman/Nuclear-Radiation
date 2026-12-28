@@ -21,6 +21,10 @@ public final class SableIntegration {
         return SableCompanion.INSTANCE.projectOutOfSubLevel(level, (net.minecraft.core.Position) pos);
     }
 
+    public static boolean isInPlotGrid(ServerLevel level, Vec3 pos) {
+        return SableCompanion.INSTANCE.isInPlotGrid(level, (net.minecraft.core.Position) pos);
+    }
+
     public static BlockPos projectBlockPos(ServerLevel level, BlockPos pos) {
         return BlockPos.containing(projectPosition(level, Vec3.atCenterOf(pos)));
     }

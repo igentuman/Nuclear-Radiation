@@ -1,0 +1,9 @@
+{
+  "_comment": "Removed by the KubeJS fixture (event.remove).",
+  "target": "minecraft:leather_helmet",
+  "xray": 0.1,
+  "alpha": 0.1,
+  "beta": 0.1,
+  "neutron": 0.1,
+  "gas_protection": false
+}

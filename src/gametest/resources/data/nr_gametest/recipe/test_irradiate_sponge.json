@@ -1,0 +1,7 @@
+{
+  "type": "nuclear_radiation:block_irradiation",
+  "input": "minecraft:sponge",
+  "min_bq": 1.0,
+  "outputs": [ { "block": "minecraft:wet_sponge" } ],
+  "chance": 1.0
+}

@@ -40,7 +40,10 @@ public class WorldSourceRegistry {
     private final Map<UUID, DecayGraph.WorldRadSource> byId = new HashMap<>();
     private final Map<Long, DecayGraph.WorldRadSource> byBlock = new HashMap<>();
     private final Map<UUID, ItemEntityRadSource> byItemEntity = new HashMap<>();
+    private final Map<UUID, DecayGraph.WorldRadSource> plotSources = new LinkedHashMap<>();
     private final Map<UUID, DecayGraph.WorldRadSource> gasEmitters = new HashMap<>();
+    private final GasCloudIndex gasClouds = new GasCloudIndex();
+    private long gasCloudTick = Long.MIN_VALUE;
     private final Set<ChunkPos> contaminatedChunks = new HashSet<>();
     private final ArrayDeque<UUID> falloutCleanup = new ArrayDeque<>();
 
@@ -60,6 +63,7 @@ public class WorldSourceRegistry {
             }
             remove(old.getId());
         }
+        if (byId.containsKey(s.getId())) remove(s.getId());
         byId.put(s.getId(), s);
         if (s instanceof ItemEntityRadSource ie) {
             byItemEntity.put(ie.entityUuid(), ie);
@@ -67,14 +71,19 @@ public class WorldSourceRegistry {
             byBlock.put(pkey, s);
         }
         updateGasEmitter(s);
-        Vec3 globalPos = WorldProjection.projectPosition(level, s.emissionCenter());
+        Vec3 globalPos = s.emissionCenter();
+        if (WorldProjection.isInPlotGrid(level, globalPos)) {
+            plotSources.put(s.getId(), s);
+            globalPos = WorldProjection.projectPosition(level, globalPos);
+        }
         RadiationSimulator.get().addSource(level, s, globalPos);
     }
 
     public synchronized void remove(UUID id) {
         DecayGraph.WorldRadSource s = byId.remove(id);
         if (s == null) return;
-        gasEmitters.remove(id);
+        plotSources.remove(id);
+        removeGasEmitter(id);
         if (s instanceof ItemEntityRadSource ie) {
             byItemEntity.remove(ie.entityUuid());
         } else {
@@ -83,10 +92,9 @@ public class WorldSourceRegistry {
         RadiationSimulator.get().removeSource(level, id);
     }
 
-    // Re-indexes sources whose sub-level moved to a different chunk since last tick.
-    // Called every tick from RadSourceEvents.onLevelTick() — cheap, only re-buckets on chunk change.
     public synchronized void tickSableSync(ServerLevel server) {
-        for (DecayGraph.WorldRadSource s : byId.values()) {
+        if (plotSources.isEmpty()) return;
+        for (DecayGraph.WorldRadSource s : plotSources.values()) {
             Vec3 newGlobal = WorldProjection.projectPosition(server, s.emissionCenter());
             RadiationSimulator.get().updateSourcePosition(server, s.getId(), newGlobal);
         }
@@ -166,16 +174,19 @@ public class WorldSourceRegistry {
 
     public synchronized boolean inGasCloud(Vec3 pos) {
         if (gasEmitters.isEmpty()) return false;
-        for (DecayGraph.WorldRadSource s : gasEmitters.values()) {
-            if (!GasClouds.isGasEmitting(s)) continue;
-            double r = GasClouds.radius(s);
-            if (r <= 0) continue;
-            Vec3 c = WorldProjection.projectPosition(level, s.emissionCenter());
-            double dx = c.x - pos.x, dy = c.y - pos.y, dz = c.z - pos.z;
-            if (dx * dx + dy * dy + dz * dz <= r * r) return true;
-
+        long now = level.getGameTime();
+        if (gasCloudTick != now) {
+            gasClouds.clear();
+            for (DecayGraph.WorldRadSource source : gasEmitters.values()) {
+                if (!source.isActive()) continue;
+                double radius = GasClouds.radius(source);
+                if (radius <= 0.0) continue;
+                Vec3 center = WorldProjection.projectPosition(level, source.emissionCenter());
+                gasClouds.add(center.x, center.y, center.z, radius);
+            }
+            gasCloudTick = now;
         }
-        return false;
+        return gasClouds.contains(pos.x, pos.y, pos.z);
     }
 
     private static final int MAX_GAS_EMITTERS = 12;
@@ -224,9 +235,19 @@ public class WorldSourceRegistry {
         for (UUID id : dead) remove(id);
     }
 
-    private void updateGasEmitter(DecayGraph.WorldRadSource source) {
-        if (GasClouds.isGasEmitting(source)) gasEmitters.put(source.getId(), source);
-        else gasEmitters.remove(source.getId());
+    private synchronized void updateGasEmitter(DecayGraph.WorldRadSource source) {
+        if (GasClouds.isGasEmitting(source)) {
+            gasEmitters.put(source.getId(), source);
+            gasCloudTick = Long.MIN_VALUE;
+        } else {
+            removeGasEmitter(source.getId());
+        }
+    }
+
+    private void removeGasEmitter(UUID id) {
+        if (gasEmitters.remove(id) == null) return;
+        gasCloudTick = Long.MIN_VALUE;
+        if (gasEmitters.isEmpty()) gasClouds.clear();
     }
 
     private boolean canDepositFalloutDust(DecayGraph.WorldRadSource source) {

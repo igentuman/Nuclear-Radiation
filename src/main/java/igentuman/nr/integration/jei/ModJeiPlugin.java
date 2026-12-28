@@ -28,6 +28,7 @@ import java.util.*;
 
 @JeiPlugin
 public class ModJeiPlugin implements IModPlugin {
+    private final JeiFluidTooltip fluidTooltip = new JeiFluidTooltip();
     private IJeiRuntime runtime;
     private List<Isotope> displayedIsotopes = List.of();
     private List<RadioactiveItemEntry> displayedRadioactiveItems = List.of();
@@ -85,6 +86,7 @@ public class ModJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         this.runtime = runtime;
+        fluidTooltip.register(runtime);
         ClientRecipeCache.setListener(this::refreshRecipes);
         if (registeredRecipeGeneration != ClientRecipeCache.generation()) {
             refreshRecipes(ClientRecipeCache.mutations(), ClientRecipeCache.blockIrradiations());
@@ -94,6 +96,7 @@ public class ModJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         ClientRecipeCache.setListener(null);
+        fluidTooltip.clearRuntime();
         runtime = null;
         displayedIsotopes = List.of();
         displayedRadioactiveItems = List.of();

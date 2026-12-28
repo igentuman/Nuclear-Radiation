@@ -194,7 +194,6 @@ sourceSets.main.java {
     exclude 'igentuman/nr/integration/mekanism/**'
     exclude 'igentuman/nr/integration/nuclear_science/**'
     exclude 'igentuman/nr/integration/nuclearcraft/**'
-    exclude 'igentuman/nr/integration/projectexplosive/**'
     exclude 'igentuman/nr/integration/sable/**'
     exclude 'igentuman/nr/integration/thewasteland/**'
     exclude 'igentuman/nr/mixin/**'

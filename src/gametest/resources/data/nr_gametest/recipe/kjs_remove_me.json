@@ -1,0 +1,8 @@
+{
+  "type": "nuclear_radiation:mutation",
+  "input": { "entity": "minecraft:bat" },
+  "result": { "entity": "minecraft:parrot" },
+  "total_dose_sv": 1000.0,
+  "min_sv_per_hour": 0.0,
+  "chance": 0.0
+}

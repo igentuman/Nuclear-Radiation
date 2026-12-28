@@ -13,6 +13,10 @@ public final class WorldProjection {
         return position;
     }
 
+    public static boolean isInPlotGrid(ServerLevel level, Vec3 position) {
+        return false;
+    }
+
     public static BlockPos projectBlockPos(ServerLevel level, BlockPos position) {
         return position;
     }

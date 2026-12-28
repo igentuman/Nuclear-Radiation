@@ -1,0 +1,5 @@
+{
+  "type": "item",
+  "target": "minecraft:lodestone",
+  "isotopes": { "nr_gametest:hot": { "atoms": 1.0E24 } }
+}
