@@ -1,5 +1,6 @@
 package igentuman.nr.client;
 
+import igentuman.nr.config.NRClientConfig;
 import igentuman.nr.network.ClientRadiationCache;
 import igentuman.nr.items.DosimeterItem;
 import igentuman.nr.items.GeigerCounterItem;
@@ -42,8 +43,8 @@ public class RadiationHudLayer implements LayeredDraw.Layer {
         if (geigerHeld) {
             double ambientSvh = ClientRadiationCache.svPerHourAmbient();
             double cpm = GeigerCounterItem.svhToCpm(ambientSvh);
-            int x = 4;
-            int y = 4;
+            int x = 4 + NRClientConfig.GEIGER_OFFSET_X.get();
+            int y = 4 + NRClientConfig.GEIGER_OFFSET_Y.get();
             graphics.drawString(font, "Rate: " + TextUtils.formatSvPerHour(ambientSvh), x, y, colorForRate(ambientSvh), true);
             y += 10;
             graphics.drawString(font, "CPM: " + TextUtils.formatSi(cpm, "cpm"), x, y, 0x55FF55, true);
@@ -57,15 +58,15 @@ public class RadiationHudLayer implements LayeredDraw.Layer {
             String rateStr = "Rate: " + TextUtils.formatSvPerHour(svh);
 
             int screenW = graphics.guiWidth();
-            int screenH = graphics.guiHeight();
-            int barX = (screenW - BAR_WIDTH) / 2;
-            int barY = screenH - 55;
+            int offsetX = NRClientConfig.DOSIMETER_OFFSET_X.get();
+            int barX = (screenW - BAR_WIDTH) / 2 + offsetX;
+            int barY = graphics.guiHeight() - 55 + NRClientConfig.DOSIMETER_OFFSET_Y.get();
 
             int textY = barY - 22;
             graphics.drawString(font, totalStr,
-                    (screenW - font.width(totalStr)) / 2, textY, 0xFFFFFF, true);
+                    (screenW - font.width(totalStr)) / 2 + offsetX, textY, 0xFFFFFF, true);
             graphics.drawString(font, rateStr,
-                    (screenW - font.width(rateStr)) / 2, textY + 10, rateColor, true);
+                    (screenW - font.width(rateStr)) / 2 + offsetX, textY + 10, rateColor, true);
 
             graphics.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, 0xAA000000);
             graphics.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT, 0xFF222222);

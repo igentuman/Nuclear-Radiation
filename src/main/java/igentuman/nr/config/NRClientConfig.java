@@ -8,6 +8,10 @@ public class NRClientConfig {
     public static final ModConfigSpec.BooleanValue GLOW_ENABLED;
     public static final ModConfigSpec.DoubleValue GLOW_THRESHOLD_BQ;
     public static final ModConfigSpec.DoubleValue GLOW_INTENSITY;
+    public static final ModConfigSpec.IntValue DOSIMETER_OFFSET_X;
+    public static final ModConfigSpec.IntValue DOSIMETER_OFFSET_Y;
+    public static final ModConfigSpec.IntValue GEIGER_OFFSET_X;
+    public static final ModConfigSpec.IntValue GEIGER_OFFSET_Y;
 
     static {
         BUILDER.push("item_glow");
@@ -20,6 +24,21 @@ public class NRClientConfig {
         GLOW_INTENSITY = BUILDER
                 .comment("Glow strength multiplier (0..1). Higher = brighter aura.")
                 .defineInRange("intensity", 0.5, 0.0, 1.0);
+        BUILDER.pop();
+
+        BUILDER.push("hud");
+        DOSIMETER_OFFSET_X = BUILDER
+                .comment("Move the dosimeter bar and text in GUI pixels. Positive moves right, negative moves left.")
+                .defineInRange("dosimeter_offset_x", 0, -8192, 8192);
+        DOSIMETER_OFFSET_Y = BUILDER
+                .comment("Move the dosimeter bar and text in GUI pixels. Positive moves down, negative moves up.")
+                .defineInRange("dosimeter_offset_y", 0, -8192, 8192);
+        GEIGER_OFFSET_X = BUILDER
+                .comment("Move the Geiger counter text in GUI pixels. Positive moves right, negative moves left.")
+                .defineInRange("geiger_offset_x", 0, -8192, 8192);
+        GEIGER_OFFSET_Y = BUILDER
+                .comment("Move the Geiger counter text in GUI pixels. Positive moves down, negative moves up.")
+                .defineInRange("geiger_offset_y", 0, -8192, 8192);
         BUILDER.pop();
     }
 

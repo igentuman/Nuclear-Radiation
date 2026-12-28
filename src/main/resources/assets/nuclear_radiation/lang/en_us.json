@@ -36,6 +36,11 @@
   "effect.nuclear_radiation.cesium_purge": "Cesium Purge",
 
   "nuclear_radiation.configuration.title": "Nuclear Radiation Configs",
+  "nuclear_radiation.configuration.hud": "HUD Position",
+  "nuclear_radiation.configuration.dosimeter_offset_x": "Dosimeter X Offset",
+  "nuclear_radiation.configuration.dosimeter_offset_y": "Dosimeter Y Offset",
+  "nuclear_radiation.configuration.geiger_offset_x": "Geiger Counter X Offset",
+  "nuclear_radiation.configuration.geiger_offset_y": "Geiger Counter Y Offset",
 
   "jei.nuclear_radiation.category.isotope_stats": "Isotope Stats",
   "jei.nuclear_radiation.category.radioactive_items": "Radioactive Items",
