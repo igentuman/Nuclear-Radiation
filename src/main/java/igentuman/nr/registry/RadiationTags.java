@@ -28,6 +28,7 @@ public final class RadiationTags {
     public static final TagKey<Block> BLOCK_SHIELD_EXTRA_HEAVY = blockTag("shielding/extra_heavy");
 
     public static final TagKey<Fluid> FLUID_RADIOACTIVE = fluidTag("radioactive");
+    public static final TagKey<Fluid> FLUID_MOLTEN_CORIUM = fluidTag("molten_corium");
 
     private static TagKey<Item> itemTag(String path) {
         return TagKey.create(Registries.ITEM,

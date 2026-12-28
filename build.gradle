@@ -68,7 +68,7 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = "${mod_id}-${minecraft_version}"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
@@ -172,19 +172,18 @@ tasks.matching { it.name == 'runGameTestServer' }.configureEach {
 
 
 dependencies {
-    implementation "curse.maven:jei-238222:9384706"
+    implementation "maven.modrinth:jei:lU7Sz0zI"
 
-    implementation "curse.maven:kubejs-238086:9396057"
-    implementation "curse.maven:better-advanced-tooltips-1637623:9148547"
-    implementation "curse.maven:rhino-416294:8463898"
+    // No 26.2 builds exist, and the 26.1.2 ones crash on 26.2 at startup, so these stay off the
+    // runtime classpath. Move them back to `implementation` once 26.2 builds are published.
+    compileOnly "curse.maven:kubejs-238086:9396057"
+    compileOnly "curse.maven:better-advanced-tooltips-1637623:9148547"
+    compileOnly "curse.maven:rhino-416294:8463898"
 
-    implementation "curse.maven:applied-energistics-2-223794:9022271"
-    implementation "curse.maven:guideme-1173950:9366331"
-
-    implementation "curse.maven:curios-309927:8463519"
-    implementation "curse.maven:the-one-probe-245211:8797594"
-
-    implementation "curse.maven:megaton-nuclear-warfare-pro-edition-1713281:9072435"
+    // Runtime only: no compiled source imports these.
+    runtimeOnly "maven.modrinth:curios:ocDAvbe8"
+    runtimeOnly "maven.modrinth:the-one-probe:JnHyIxRA"
+    runtimeOnly "curse.maven:megaton-nuclear-warfare-pro-edition-1713281:10542780"
 }
 
 sourceSets.main.java {
@@ -196,7 +195,9 @@ sourceSets.main.java {
     exclude 'igentuman/nr/integration/nuclearcraft/**'
     exclude 'igentuman/nr/integration/sable/**'
     exclude 'igentuman/nr/integration/thewasteland/**'
-    exclude 'igentuman/nr/mixin/**'
+    // Integration mixins only; igentuman/nr/mixin/core targets vanilla and must stay compiled.
+    exclude 'igentuman/nr/mixin/*.java'
+    exclude 'igentuman/nr/mixin/client/**'
     exclude 'igentuman/nr/registry/NRGuide.java'
     exclude 'igentuman/nr/items/GuideBookItem.java'
 }
@@ -205,6 +206,7 @@ configurations {
     localRuntime
     runtimeClasspath.extendsFrom(localRuntime)
     gametestImplementation.extendsFrom(implementation)
+    gametestCompileOnly.extendsFrom(compileOnly)
     gametestRuntimeOnly.extendsFrom(runtimeOnly, localRuntime)
 }
 

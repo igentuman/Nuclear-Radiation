@@ -541,7 +541,7 @@ public class RadiationBindingProvider implements DataProvider {
                 .isotope(Isotopes.PA_91, 6.31e20)
                 .build());
 
-        list.add(Isotope.BindingDefinition.builder("dusts_thorium")
+        list.add(Isotope.BindingDefinition.builder("raw_thorium")
                 .itemTag(rawTag("thorium"))
                 .isotope(Isotopes.TH_232, 6.31e19)
                 .isotope(Isotopes.TH_230, 6.31e14)
@@ -630,6 +630,13 @@ public class RadiationBindingProvider implements DataProvider {
 
         list.add(Isotope.BindingDefinition.builder("corium_fluid")
                 .fluidTag(TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath("c", "corium")))
+                .isotope(Isotopes.CS_137, 4.4e19)
+                .isotope(Isotopes.SR_90, 3.0e19)
+                .isotope(Isotopes.PU_239, 3.57e18)
+                .build());
+
+        list.add(Isotope.BindingDefinition.builder("molten_corium_fluid")
+                .fluidTag(RadiationTags.FLUID_MOLTEN_CORIUM)
                 .isotope(Isotopes.CS_137, 4.4e19)
                 .isotope(Isotopes.SR_90, 3.0e19)
                 .isotope(Isotopes.PU_239, 3.57e18)

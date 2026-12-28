@@ -3,6 +3,7 @@ package igentuman.nr;
 import igentuman.nr.client.CreativeRadSourceScreen;
 import igentuman.nr.client.ContaminationHudLayer;
 import igentuman.nr.client.GeigerModelProperty;
+import igentuman.nr.client.IonizationGlowRenderer;
 import igentuman.nr.client.RadiationDebugControls;
 import igentuman.nr.client.RadiationDebugRenderer;
 import igentuman.nr.client.RadiationHudLayer;
@@ -17,11 +18,13 @@ import igentuman.nr.radiation.source.Corium;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
@@ -76,6 +79,12 @@ public class NuclearRadiationClient {
     }
 
     @SubscribeEvent
+    static void addReloadListeners(AddClientReloadListenersEvent event) {
+        event.addListener(rl("ionization_glow"),
+                (ResourceManagerReloadListener) manager -> IonizationGlowRenderer.onResourceReload());
+    }
+
+    @SubscribeEvent
     static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
         event.registerAboveAll(rl("white_noise"), new WhiteNoiseLayer());
         event.registerAboveAll(rl("radiation_hud"), new RadiationHudLayer());
@@ -87,7 +96,7 @@ public class NuclearRadiationClient {
     }
 
     public static void handleCreativeRadSourceOpen(CreativeRadSourceOpenPayload payload) {
-        Minecraft.getInstance().execute(() -> Minecraft.getInstance().setScreen(new CreativeRadSourceScreen(
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new CreativeRadSourceScreen(
                 payload.pos(), payload.alphaBq(), payload.betaBq(), payload.xRayBq(), payload.neutronBq())));
     }
 }

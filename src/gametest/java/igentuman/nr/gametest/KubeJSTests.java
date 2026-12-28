@@ -25,10 +25,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -128,7 +129,7 @@ final class KubeJSTests {
         near(h, atoms(item(Items.REDSTONE), Isotopes.CO_60), 2.0e18, "redstone repeated .isotope() should sum");
         near(h, atoms(RadiationBindings.of(Blocks.HONEYCOMB_BLOCK.defaultBlockState()), Isotopes.CS_137), 5.0e20,
                 "honeycomb_block (block binding) Cs-137");
-        near(h, atoms(item(Items.WHITE_WOOL), Isotopes.SR_90), 1.0e18, "white_wool via item tag #minecraft:wool");
+        near(h, atoms(item(Items.WOOL.pick(DyeColor.WHITE)), Isotopes.SR_90), 1.0e18, "white_wool via item tag #minecraft:wool");
         check(h, item(Items.AMETHYST_SHARD).isEmpty(), "amethyst_shard binding should be removed by KubeJS");
         check(h, item(Items.DIAMOND).isEmpty(), "binding without isotopes must be skipped");
         near(h, atoms(item(Items.LODESTONE), HOT), 1.0e24, "unrelated datapack binding lost");
@@ -149,7 +150,7 @@ final class KubeJSTests {
         ShieldingRegistry.Coeffs light = ShieldingBindings.tierPreset(ShieldingTier.LIGHT);
         near(h, light.xray(), 0.11, "light preset xray (tierPreset)");
         near(h, light.neutron(), 0.31, "light preset neutron (tierPreset)");
-        coeffs(h, Blocks.WHITE_WOOL, 0.11, 0.31);               // blockTag(#minecraft:wool).tier('light')
+        coeffs(h, Blocks.WOOL.pick(DyeColor.WHITE), 0.11, 0.31);               // blockTag(#minecraft:wool).tier('light')
         coeffs(h, Blocks.DIRT, 0.11, 0.31);                     // built-in light tag follows the retuned preset
         check(h, ShieldingRegistry.get(Blocks.TINTED_GLASS.defaultBlockState()) == null,
                 "tinted_glass shielding should be removed by KubeJS");
@@ -202,7 +203,7 @@ final class KubeJSTests {
         near(h, chicken.totalDoseSv(), 0.5, "chicken total_dose_sv");
         check(h, chicken.maxSvPerHour() == Double.MAX_VALUE, "omitted max_sv_per_hour should default to unlimited");
         near(h, chicken.chance(), 1.0, "omitted chance should default to 1.0");
-        check(h, chicken.result().type() == EntityType.RABBIT, "chicken result %s", chicken.result().type());
+        check(h, chicken.result().type() == EntityTypes.RABBIT, "chicken result %s", chicken.result().type());
 
         MutationRecipe goat = recipeValue(h, "nr_gametest:kjs_goat_invulnerable", MutationRecipe.class);
         check(h, goat.input().nbt().isPresent(), "goat recipe input NBT not parsed");
@@ -217,23 +218,23 @@ final class KubeJSTests {
     }
 
     private static void mutationSchema(GameTestHelper h) {
-        Mob chicken = dummy(h, EntityType.CHICKEN, new BlockPos(5, 1, 5));
+        Mob chicken = dummy(h, EntityTypes.CHICKEN, new BlockPos(5, 1, 5));
         rad(chicken).setSvTotalCareer(1.0);
         h.succeedWhen(() -> {
             check(h, !chicken.isAlive(), "chicken with 1 Sv should have mutated");
-            check(h, !h.getEntities(EntityType.RABBIT).isEmpty(), "rabbit (KubeJS mutation result) missing");
+            check(h, !h.getEntities(EntityTypes.RABBIT).isEmpty(), "rabbit (KubeJS mutation result) missing");
         });
     }
 
     private static void mutationNbt(GameTestHelper h) {
-        Mob tagged = dummy(h, EntityType.GOAT, new BlockPos(3, 1, 5));
-        Mob plain = dummy(h, EntityType.GOAT, new BlockPos(7, 1, 5));
+        Mob tagged = dummy(h, EntityTypes.GOAT, new BlockPos(3, 1, 5));
+        Mob plain = dummy(h, EntityTypes.GOAT, new BlockPos(7, 1, 5));
         tagged.setInvulnerable(true);   // matches input nbt {Invulnerable:1b}
         rad(tagged).setSvTotalCareer(1.0);
         rad(plain).setSvTotalCareer(1.0);
         h.succeedWhen(() -> {
             check(h, !tagged.isAlive(), "goat matching input NBT should mutate");
-            var llamas = h.getEntities(EntityType.LLAMA);
+            var llamas = h.getEntities(EntityTypes.LLAMA);
             check(h, llamas.size() == 1, "expected exactly one llama, got %d", llamas.size());
             check(h, llamas.getFirst().isInvulnerable(), "result NBT {Invulnerable:1b} not applied to llama");
             check(h, plain.isAlive(), "goat not matching input NBT must not mutate");
@@ -241,18 +242,18 @@ final class KubeJSTests {
     }
 
     private static void mutationCustom(GameTestHelper h) {
-        Mob mule = dummy(h, EntityType.MULE, new BlockPos(5, 1, 5));
+        Mob mule = dummy(h, EntityTypes.MULE, new BlockPos(5, 1, 5));
         rad(mule).setSvTotalCareer(1.0);
         h.succeedWhen(() -> {
             check(h, !mule.isAlive(), "mule should mutate via event.custom recipe");
-            check(h, !h.getEntities(EntityType.DONKEY).isEmpty(), "donkey (event.custom result) missing");
+            check(h, !h.getEntities(EntityTypes.DONKEY).isEmpty(), "donkey (event.custom result) missing");
         });
     }
 
     // ---------------------------------------------------------------- NRServerEvents / NRServerUtils
 
     private static Mob probe(GameTestHelper h, BlockPos pos, String... tags) {
-        Mob pig = dummy(h, EntityType.PIG, pos);
+        Mob pig = dummy(h, EntityTypes.PIG, pos);
         pig.addTag(PROBE);
         for (String t : tags) pig.addTag(t);
         rad(pig).setSvTotalCareer(0.6);   // stage 1 by career dose; rises on the first dose tick

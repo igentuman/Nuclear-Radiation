@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "B": "minecraft:copper_ingot",
     "C": "nuclear_radiation:hazmat_fiber",

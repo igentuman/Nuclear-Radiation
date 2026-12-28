@@ -1,4 +1,4 @@
-package igentuman.nr.mixin;
+package igentuman.nr.mixin.core;
 
 import igentuman.nr.radiation.simulation.containers.ContainerRadiationTicker;
 import net.minecraft.core.BlockPos;

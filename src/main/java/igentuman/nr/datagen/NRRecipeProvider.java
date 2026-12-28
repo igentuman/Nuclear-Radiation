@@ -12,6 +12,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -100,7 +102,7 @@ public class NRRecipeProvider extends RecipeProvider {
                 .pattern(" P ")
                 .pattern("LSL")
                 .define('S', Items.STRING)
-                .define('Y', Items.YELLOW_DYE)
+                .define('Y', Items.DYE.pick(DyeColor.YELLOW))
                 .define('L', Items.LEATHER)
                 .define('P', Items.PHANTOM_MEMBRANE)
                 .unlockedBy("has_phantom_membrane", has(Items.PHANTOM_MEMBRANE))
@@ -210,23 +212,23 @@ public class NRRecipeProvider extends RecipeProvider {
 
     private void buildMutations(RecipeOutput recipeOutput) {
         mutation(recipeOutput, "mutate_cow_mooshroom",
-                ing(EntityType.COW), res(EntityType.MOOSHROOM),
+                ing(EntityTypes.COW), res(EntityTypes.MOOSHROOM),
                 0.1, 0.05, 2, 0.3f);
 
         mutation(recipeOutput, "mutate_villager_zombie",
-                ing(EntityType.VILLAGER), res(EntityType.ZOMBIE_VILLAGER),
+                ing(EntityTypes.VILLAGER), res(EntityTypes.ZOMBIE_VILLAGER),
                 0.5, 0.5, 5, 0.5f);
 
         mutation(recipeOutput, "mutate_sheep_red",
-                ing(EntityType.SHEEP, sheepColor(0)), res(EntityType.SHEEP, sheepColor(14)),
+                ing(EntityTypes.SHEEP, sheepColor(0)), res(EntityTypes.SHEEP, sheepColor(14)),
                 0.1, 0.01, 1.0, 0.5f);
 
         mutation(recipeOutput, "mutate_zombie_skeleton",
-                ing(EntityType.ZOMBIE), res(EntityType.SKELETON),
+                ing(EntityTypes.ZOMBIE), res(EntityTypes.SKELETON),
                 0.5, 0.5, 2, 0.7f);
 
         mutation(recipeOutput, "mutate_skeleton_wither_skeleton",
-                ing(EntityType.SKELETON), res(EntityType.WITHER_SKELETON),
+                ing(EntityTypes.SKELETON), res(EntityTypes.WITHER_SKELETON),
                 1.0, 1, 10, 0.75f);
     }
 

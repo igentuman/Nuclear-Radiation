@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import igentuman.nr.NuclearRadiation;
 import igentuman.nr.api.RadiationProfile;
+import igentuman.nr.api.binding.Bindings;
 import igentuman.nr.api.binding.RadiationBindings;
 import igentuman.nr.api.isotope.Isotope;
 import igentuman.nr.api.isotope.IsotopeRegistry;
@@ -24,6 +25,7 @@ import igentuman.nr.recipe.MutationRecipe;
 import igentuman.nr.recipe.ShieldingUpgradeRecipe;
 import igentuman.nr.registry.Isotopes;
 import igentuman.nr.registry.NRArmorItems;
+import igentuman.nr.registry.NRDamageTypes;
 import igentuman.nr.registry.NREffects;
 import igentuman.nr.registry.NRMedicineItems;
 import igentuman.nr.registry.NRShieldingItems;
@@ -31,21 +33,28 @@ import igentuman.nr.util.Units;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -76,6 +85,7 @@ final class CoreTests {
         shared("core/lungs_dust_pollution", 20, CoreTests::lungDust);
         shared("core/nr_commands", 20, CoreTests::commands);
         shared("core/stage_effects_and_damage", 100, CoreTests::stageEffects);
+        shared("core/radiation_damage_no_knockback", 20, CoreTests::damageWithoutKnockback);
         shared("core/ignored_entities_skipped", 100, CoreTests::ignoredEntities);
         shared("core/mutation_datapack_recipe", 100, CoreTests::mutationRecipe);
     }
@@ -140,9 +150,16 @@ final class CoreTests {
     }
 
     private static void coriumFluidRadioactive(GameTestHelper h) {
-        // Built-in binding corium_fluid.json targets fluid tag #c:corium.
-        RadiationProfile fluid = RadiationBindings.of(Corium.MOLTEN_CORIUM.get().defaultFluidState());
-        check(h, !fluid.isEmpty(), "molten corium fluid has no radiation binding (is fluid tag #c:corium populated?)");
+        for (String id : List.of("c:corium", "nuclear_radiation:molten_corium")) {
+            TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.parse(id));
+            check(h, Bindings.fluidTags().containsKey(tag), "no radiation binding for fluid tag #%s", id);
+            check(h, Corium.MOLTEN_CORIUM.get().defaultFluidState().is(tag), "molten corium is not in #%s", id);
+            check(h, Corium.FLOWING_MOLTEN_CORIUM.get().defaultFluidState().is(tag),
+                    "flowing molten corium is not in #%s", id);
+        }
+        // Both tags match the fluid, but only one binding may apply.
+        double cesium = RadiationBindings.of(Corium.MOLTEN_CORIUM.get().defaultFluidState()).get(Isotopes.CS_137).atoms();
+        check(h, Math.abs(cesium / 4.4e19 - 1) < 1.0e-6, "molten corium has %.3e Cs-137 atoms, expected 4.4e19", cesium);
         h.succeed();
     }
 
@@ -155,7 +172,7 @@ final class CoreTests {
         expectCoeffs(h, Blocks.STONE, 0.30, 0.25);             // #shielding/mid
         check(h, ShieldingRegistry.get(Blocks.DIRT.defaultBlockState()) != null, "dirt should be light shielding");
         check(h, ShieldingRegistry.get(Blocks.AIR.defaultBlockState()) == null, "air must not shield");
-        check(h, ShieldingRegistry.get(Blocks.WHITE_CONCRETE.defaultBlockState()) == null,
+        check(h, ShieldingRegistry.get(Blocks.CONCRETE.pick(DyeColor.WHITE).defaultBlockState()) == null,
                 "white_concrete (test floor) must not shield");
         h.succeed();
     }
@@ -375,8 +392,8 @@ final class CoreTests {
     // ---------------------------------------------------------------- live entity pipeline (no sources)
 
     private static void stageEffects(GameTestHelper h) {
-        Mob severe = dummy(h, EntityType.PIG, new BlockPos(2, 1, 2));
-        Mob lethal = dummy(h, EntityType.PIG, new BlockPos(8, 1, 8));
+        Mob severe = dummy(h, EntityTypes.PIG, new BlockPos(2, 1, 2));
+        Mob lethal = dummy(h, EntityTypes.PIG, new BlockPos(8, 1, 8));
         rad(severe).setSvTotalCareer(6.0);
         rad(lethal).setSvTotalCareer(9.0);
         float severeStartHealth = severe.getHealth();
@@ -391,9 +408,23 @@ final class CoreTests {
         });
     }
 
+    private static void damageWithoutKnockback(GameTestHelper h) {
+        int x = 3;
+        for (ResourceKey<DamageType> type : List.of(NRDamageTypes.RADIATION, NRDamageTypes.LUNG_CANCER)) {
+            Mob pig = dummy(h, EntityTypes.PIG, new BlockPos(x, 1, 5));
+            x += 4;
+            pig.setDeltaMovement(Vec3.ZERO);
+            check(h, pig.hurtServer(h.getLevel(), NRDamageTypes.source(h.getLevel(), type), 1.0F),
+                    "%s did not hurt the pig", type.identifier());
+            check(h, pig.getDeltaMovement().equals(Vec3.ZERO), "%s knocked the pig back: %s",
+                    type.identifier(), pig.getDeltaMovement());
+        }
+        h.succeed();
+    }
+
     private static void ignoredEntities(GameTestHelper h) {
-        ArmorStand stand = h.spawn(EntityType.ARMOR_STAND, new Vec3(3.5, 1, 5.5));
-        Mob pig = dummy(h, EntityType.PIG, new BlockPos(7, 1, 5));
+        ArmorStand stand = h.spawn(EntityTypes.ARMOR_STAND, new Vec3(3.5, 1, 5.5));
+        Mob pig = dummy(h, EntityTypes.PIG, new BlockPos(7, 1, 5));
         h.runAfterDelay(60, () -> {
             check(h, rad(pig).svPerHourAmbient() > 0.0, "pig should register background dose rate");
             check(h, rad(stand).svPerHourAmbient() == 0.0 && career(stand) == 0.0,
@@ -403,12 +434,12 @@ final class CoreTests {
     }
 
     private static void mutationRecipe(GameTestHelper h) {
-        Mob dosed = dummy(h, EntityType.ARMADILLO, new BlockPos(3, 1, 5));
-        Mob clean = dummy(h, EntityType.ARMADILLO, new BlockPos(7, 1, 5));
+        Mob dosed = dummy(h, EntityTypes.ARMADILLO, new BlockPos(3, 1, 5));
+        Mob clean = dummy(h, EntityTypes.ARMADILLO, new BlockPos(7, 1, 5));
         rad(dosed).setSvTotalCareer(1.0);   // recipe needs 0.5 Sv
         h.succeedWhen(() -> {
             check(h, !dosed.isAlive(), "dosed armadillo should have mutated");
-            check(h, !h.getEntities(EntityType.TURTLE).isEmpty(), "mutation result (turtle) missing");
+            check(h, !h.getEntities(EntityTypes.TURTLE).isEmpty(), "mutation result (turtle) missing");
             check(h, clean.isAlive(), "undosed armadillo must not mutate");
         });
     }

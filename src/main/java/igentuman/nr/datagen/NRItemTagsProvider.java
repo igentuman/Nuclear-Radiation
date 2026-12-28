@@ -31,19 +31,19 @@ public class NRItemTagsProvider extends ItemTagsProvider {
                 .addOptionalTag(cItem("spent_nuclear_fuel"));
 
         tag(RadiationTags.ITEM_AIRBORNE_CONTAMINANT)
-                .add(NuclearRadiation.FALLOUT_DUST.get())
-                .add(NuclearRadiation.FALLOUT_DUST_BLOCK_ITEM.get())
+                .add(NuclearRadiation.FALLOUT_DUST.getKey())
+                .add(NuclearRadiation.FALLOUT_DUST_BLOCK_ITEM.getKey())
                 .addOptionalTag(cItem("dusts/uranium"))
                 .addOptionalTag(cItem("dusts/plutonium"));
 
-        tag(cItem("storage_blocks")).add(Corium.CORIUM_BLOCK_ITEM.get());
-        tag(cItem("storage_blocks/corium")).add(Corium.CORIUM_BLOCK_ITEM.get());
+        tag(cItem("storage_blocks")).add(Corium.CORIUM_BLOCK_ITEM.getKey());
+        tag(cItem("storage_blocks/corium")).add(Corium.CORIUM_BLOCK_ITEM.getKey());
 
         tag(RadiationTags.SHIELDING_UPGRADE)
-                .add(NRShieldingItems.RAD_SHIELDING_LIGHT.get())
-                .add(NRShieldingItems.RAD_SHIELDING_MEDIUM.get())
-                .add(NRShieldingItems.RAD_SHIELDING_HEAVY.get())
-                .add(NRShieldingItems.RAD_SHIELDING_DPS.get());
+                .add(NRShieldingItems.RAD_SHIELDING_LIGHT.getKey())
+                .add(NRShieldingItems.RAD_SHIELDING_MEDIUM.getKey())
+                .add(NRShieldingItems.RAD_SHIELDING_HEAVY.getKey())
+                .add(NRShieldingItems.RAD_SHIELDING_DPS.getKey());
     }
 
     private static Identifier c(String path) {

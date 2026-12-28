@@ -25,7 +25,7 @@ permissions:
 
 jobs:
   publish:
-    if: ${{ github.event_name == 'release' || github.ref == 'refs/heads/26.1.2' }}
+    if: ${{ github.event_name == 'release' || github.ref == 'refs/heads/26.2+' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout release tag
@@ -34,11 +34,11 @@ jobs:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
           fetch-depth: 0
 
-      - name: Verify release belongs to 26.1.2
+      - name: Verify release belongs to 26.2+
         run: |
-          git fetch --no-tags origin +refs/heads/26.1.2:refs/remotes/origin/26.1.2
-          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/26.1.2; then
-            echo "Release tag must point to a commit on branch 26.1.2" >&2
+          git fetch --no-tags origin +refs/heads/26.2+:refs/remotes/origin/26.2+
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/26.2+; then
+            echo "Release tag must point to a commit on branch 26.2+" >&2
             exit 1
           fi
 

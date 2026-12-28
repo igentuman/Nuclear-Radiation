@@ -9,6 +9,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
+import java.util.function.Consumer;
+import java.util.regex.Pattern;
+
 public class CreativeRadSourceScreen extends Screen {
 
     private static final int PANEL_W = 240;
@@ -16,6 +19,7 @@ public class CreativeRadSourceScreen extends Screen {
     private static final int FIELD_W = 120;
     private static final int FIELD_H = 20;
     private static final int LABEL_COLOR = 0xFFE0E0E0;
+    private static final Pattern NUMBER_INPUT = Pattern.compile("[0-9]*\\.?[0-9]*([eE][+-]?[0-9]*)?");
 
     private final BlockPos blockPos;
     private final double initialAlpha;
@@ -62,9 +66,32 @@ public class CreativeRadSourceScreen extends Screen {
         EditBox box = new EditBox(font, x, y, FIELD_W, FIELD_H, Component.empty());
         box.setMaxLength(32);
         box.setValue(formatBq(initial));
-        box.setFilter(s -> s.isEmpty() || s.matches("[0-9]*\\.?[0-9]*([eE][+-]?[0-9]*)?"));
+        box.setResponder(new NumberInputGuard(box));
         addRenderableWidget(box);
         return box;
+    }
+
+    /** EditBox can no longer veto input, so invalid edits are rolled back to the last valid text. */
+    private static final class NumberInputGuard implements Consumer<String> {
+        private final EditBox box;
+        private String lastValid;
+
+        private NumberInputGuard(EditBox box) {
+            this.box = box;
+            this.lastValid = box.getValue();
+        }
+
+        @Override
+        public void accept(String text) {
+            if (NUMBER_INPUT.matcher(text).matches()) {
+                lastValid = text;
+                return;
+            }
+            // setValue moves the cursor to the end, which would disrupt typing in the middle of a number.
+            int cursor = box.getCursorPosition() - (text.length() - lastValid.length());
+            box.setValue(lastValid);
+            box.moveCursorTo(cursor, false);
+        }
     }
 
     private String formatBq(double bq) {

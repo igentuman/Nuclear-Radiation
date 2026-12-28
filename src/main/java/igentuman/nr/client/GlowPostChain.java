@@ -1,12 +1,15 @@
 package igentuman.nr.client;
 
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.GpuFormat;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.RenderTargetDescriptor;
 import com.mojang.blaze3d.resource.ResourceHandle;
 import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelTargetBundle;
@@ -18,6 +21,7 @@ import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.UniformValue;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -44,10 +48,7 @@ final class GlowPostChain implements AutoCloseable {
             internalTargets = config.internalTargets();
             projection.setupOrtho(0.1f, 1000, 1, 1, false);
             for (var pass : config.passes()) {
-                var pipeline = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
-                        .withLocation(id("ionization_glow/" + passes.size()))
-                        .withVertexShader(pass.vertexShaderId())
-                        .withFragmentShader(pass.fragmentShaderId())
+                var bindings = BindGroupLayout.builder()
                         .withUniform("SamplerInfo", UniformType.UNIFORM_BUFFER);
                 List<PostPass.Input> inputs = new ArrayList<>();
                 for (var input : pass.inputs()) {
@@ -58,7 +59,7 @@ final class GlowPostChain implements AutoCloseable {
                             && !LevelTargetBundle.OUTLINE_TARGETS.contains(target.targetId())) {
                         throw new IOException("Unknown ionization target: " + target.targetId());
                     }
-                    pipeline.withSampler(target.samplerName() + "Sampler");
+                    bindings.withSampler(target.samplerName() + "Sampler");
                     inputs.add(new PostPass.TargetInput(target.samplerName(), target.targetId(),
                             target.useDepthBuffer(), target.bilinear()));
                 }
@@ -66,8 +67,18 @@ final class GlowPostChain implements AutoCloseable {
                 if (pass.fragmentShaderId().equals(id("post/ionization_glow_composite"))) {
                     uniforms.put("GlowConfig", List.of(new UniformValue.FloatUniform(2 * intensity)));
                 }
-                uniforms.keySet().forEach(name -> pipeline.withUniform(name, UniformType.UNIFORM_BUFFER));
-                passes.add(new PostPass(pipeline.build(), pass.outputTarget(), uniforms, inputs));
+                uniforms.keySet().forEach(name -> bindings.withUniform(name, UniformType.UNIFORM_BUFFER));
+                RenderPipeline pipeline = RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+                        .withLocation(id("ionization_glow/" + passes.size()))
+                        .withVertexShader(pass.vertexShaderId())
+                        .withFragmentShader(pass.fragmentShaderId())
+                        .withBindGroupLayout(bindings.build())
+                        .build();
+                // Fail here so the renderer can fall back to vanilla outlines before the frame graph is built.
+                if (!RenderSystem.getDevice().precompilePipeline(pipeline).isValid()) {
+                    throw new IOException("Failed to compile ionization glow pipeline " + pipeline.getLocation());
+                }
+                passes.add(new PostPass(pipeline, pass.outputTarget(), uniforms, inputs));
             }
         } catch (IOException | RuntimeException ex) {
             close();
@@ -89,7 +100,8 @@ final class GlowPostChain implements AutoCloseable {
             int w = entry.getValue().width().orElse(Math.max(1, (width + divisor - 1) / divisor));
             int h = entry.getValue().height().orElse(Math.max(1, (height + divisor - 1) / divisor));
             targets.put(entry.getKey(), frame.createInternal(entry.getKey().toString(),
-                    new RenderTargetDescriptor(w, h, false, entry.getValue().clearColor())));
+                    new RenderTargetDescriptor(w, h, false,
+                            ARGB.vector4fFromARGB32(entry.getValue().clearColor()), GpuFormat.RGBA8_UNORM)));
         }
         // screenquad uses gl_VertexID and normalized UVs, independent of output dimensions.
         projection.setSize(width, height);

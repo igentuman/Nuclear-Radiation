@@ -15,7 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -69,7 +69,7 @@ final class WorldRadiationTests {
     // ---------------------------------------------------------------- dose basics
 
     private static void backgroundOnly(GameTestHelper h) {
-        Mob pig = dummy(h, EntityType.PIG, CENTER);
+        Mob pig = dummy(h, EntityTypes.PIG, CENTER);
         h.runAfterDelay(100, () -> {
             // Career dose stays ~0: passive recovery (base_decay) outpaces 0.1 uSv/h background by design.
             double rate = rad(pig).svPerHourAmbient();
@@ -84,7 +84,7 @@ final class WorldRadiationTests {
     private static void creativeSourceDose(GameTestHelper h) {
         creativeSource(h, CENTER, 0, 0, XRAY_BQ, 0);
         check(h, sources(h).atBlock(h.absolutePos(CENTER)) != null, "creative source not registered");
-        Mob pig = dummy(h, EntityType.PIG, CENTER.south(3));
+        Mob pig = dummy(h, EntityTypes.PIG, CENTER.south(3));
         h.succeedWhen(() -> {
             var d = rad(pig);
             check(h, d.svTotalCareer() > 1.0e-4, "career dose %.3e Sv, expected > 1e-4", d.svTotalCareer());
@@ -96,8 +96,8 @@ final class WorldRadiationTests {
 
     private static void inverseSquare(GameTestHelper h) {
         creativeSource(h, CENTER, 0, 0, XRAY_BQ, 0);
-        Mob near = dummy(h, EntityType.PIG, CENTER.south(2));
-        Mob far = dummy(h, EntityType.PIG, CENTER.north(5));
+        Mob near = dummy(h, EntityTypes.PIG, CENTER.south(2));
+        Mob far = dummy(h, EntityTypes.PIG, CENTER.north(5));
         h.runAfterDelay(150, () -> {
             double n = career(near), f = career(far);
             check(h, f > 1.0e-6, "far pig got no dose (%.3e)", f);
@@ -108,7 +108,7 @@ final class WorldRadiationTests {
 
     private static void sourceRemoval(GameTestHelper h) {
         creativeSource(h, CENTER, 0, 0, XRAY_BQ, 0);
-        Mob pig = dummy(h, EntityType.PIG, CENTER.south(3));
+        Mob pig = dummy(h, EntityTypes.PIG, CENTER.south(3));
         double[] marks = new double[3];
         h.startSequence()
                 .thenExecuteAfter(80, () -> {
@@ -133,8 +133,8 @@ final class WorldRadiationTests {
 
     private static void wallShielding(GameTestHelper h) {
         creativeSource(h, CENTER, 0, 0, XRAY_BQ, 0);
-        Mob open = dummy(h, EntityType.PIG, CENTER.south(3));
-        Mob shielded = dummy(h, EntityType.PIG, CENTER.north(3));
+        Mob open = dummy(h, EntityTypes.PIG, CENTER.south(3));
+        Mob shielded = dummy(h, EntityTypes.PIG, CENTER.north(3));
         for (int x = 3; x <= 7; x++) {
             for (int y = 1; y <= 3; y++) {
                 h.setBlock(new BlockPos(x, y, 3), Blocks.GOLD_BLOCK);   // extra_heavy, 2 layers
@@ -151,8 +151,8 @@ final class WorldRadiationTests {
 
     private static void hazmatArmor(GameTestHelper h) {
         creativeSource(h, CENTER, 0, 0, XRAY_BQ, 0);
-        Mob bare = dummy(h, EntityType.ZOMBIFIED_PIGLIN, CENTER.south(3));
-        Mob suited = dummy(h, EntityType.ZOMBIFIED_PIGLIN, CENTER.north(3));
+        Mob bare = dummy(h, EntityTypes.ZOMBIFIED_PIGLIN, CENTER.south(3));
+        Mob suited = dummy(h, EntityTypes.ZOMBIFIED_PIGLIN, CENTER.north(3));
         CoreTests.equipHazmat(suited);
         h.runAfterDelay(150, () -> {
             double b = career(bare), s = career(suited);
@@ -164,8 +164,8 @@ final class WorldRadiationTests {
 
     private static void protectionEffect(GameTestHelper h) {
         creativeSource(h, CENTER, 0, 0, XRAY_BQ, 0);
-        Mob bare = dummy(h, EntityType.PIG, CENTER.south(3));
-        Mob dosed = dummy(h, EntityType.PIG, CENTER.north(3));
+        Mob bare = dummy(h, EntityTypes.PIG, CENTER.south(3));
+        Mob dosed = dummy(h, EntityTypes.PIG, CENTER.north(3));
         dosed.addEffect(new MobEffectInstance(NREffects.PROTECTION, 2000, 4));   // 0.25 + 0.15*4 = 85%
         h.runAfterDelay(150, () -> {
             double b = career(bare), p = career(dosed);
@@ -181,7 +181,7 @@ final class WorldRadiationTests {
         ItemEntity item = h.spawnItem(Items.LODESTONE, CENTER);
         item.setNeverPickUp();
         item.setUnlimitedLifetime();
-        Mob pig = dummy(h, EntityType.PIG, CENTER.south(3));
+        Mob pig = dummy(h, EntityTypes.PIG, CENTER.south(3));
         AtomicReference<BlockPos> itemPos = new AtomicReference<>();
         h.startSequence()
                 .thenExecuteAfter(2, () -> check(h, sources(h).forItemEntity(item.getUUID()) instanceof ItemEntityRadSource,
@@ -204,7 +204,7 @@ final class WorldRadiationTests {
         ChestBlockEntity chest = h.getBlockEntity(CENTER, ChestBlockEntity.class);
         chest.setItem(0, new ItemStack(Items.LODESTONE, 16));
         firePlaceEvent(h, CENTER);
-        Mob pig = dummy(h, EntityType.PIG, CENTER.south(3));
+        Mob pig = dummy(h, EntityTypes.PIG, CENTER.south(3));
         h.succeedWhen(() -> {
             check(h, sources(h).atBlock(h.absolutePos(CENTER)) instanceof ContainerRadSource,
                     "chest with radioactive items not registered as container source");
@@ -237,8 +237,8 @@ final class WorldRadiationTests {
     private static void falloutContact(GameTestHelper h) {
         BlockPos dustPos = new BlockPos(3, 1, 5);
         h.setBlock(dustPos, NuclearRadiation.FALLOUT_DUST_BLOCK.get());
-        Mob onDust = h.spawnWithNoFreeWill(EntityType.PIG, new Vec3(3.5, 1.125, 5.5));
-        Mob control = dummy(h, EntityType.PIG, new BlockPos(8, 1, 5));
+        Mob onDust = h.spawnWithNoFreeWill(EntityTypes.PIG, new Vec3(3.5, 1.125, 5.5));
+        Mob control = dummy(h, EntityTypes.PIG, new BlockPos(8, 1, 5));
         h.runAfterDelay(150, () -> {
             double d = career(onDust), c = career(control);
             check(h, d > 3.0 * c, "pig standing in fallout dust %.3e Sv should exceed control %.3e Sv", d, c);
@@ -248,9 +248,9 @@ final class WorldRadiationTests {
 
     /** Players irradiate their surroundings with carried items; other entities only irradiate themselves. */
     private static void carriedItems(GameTestHelper h) {
-        Mob holder = dummy(h, EntityType.ZOMBIFIED_PIGLIN, new BlockPos(1, 1, 1));
+        Mob holder = dummy(h, EntityTypes.ZOMBIFIED_PIGLIN, new BlockPos(1, 1, 1));
         holder.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.LODESTONE));
-        Mob nextToHolder = dummy(h, EntityType.PIG, new BlockPos(3, 1, 1));
+        Mob nextToHolder = dummy(h, EntityTypes.PIG, new BlockPos(3, 1, 1));
         double[] beforePlayer = new double[1];
         AtomicReference<ServerPlayer> player = new AtomicReference<>();
         h.startSequence()

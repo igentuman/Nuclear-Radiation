@@ -1,6 +1,5 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
     "G": "nuclear_radiation:rad_shielding_light",
     "I": "minecraft:iron_ingot",

@@ -6,11 +6,12 @@ import igentuman.nr.registry.RadiationTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
+import net.minecraft.references.BlockIds;
+import net.minecraft.references.BlockItemIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
 
 import java.util.concurrent.CompletableFuture;
@@ -32,26 +33,26 @@ public class NRBlockTagsProvider extends BlockTagsProvider {
                 .addOptionalTag(cBlock("storage_blocks/thorium"));
 
         tag(RadiationTags.BLOCK_SHIELD_LIGHT)
-                .add(Blocks.DIRT, Blocks.SAND, Blocks.CLAY, Blocks.SOUL_SAND,
-                        Blocks.WATER, Blocks.ICE, Blocks.PACKED_ICE);
+                .add(BlockItemIds.DIRT.block(), BlockItemIds.SAND.block(), BlockItemIds.CLAY.block(), BlockItemIds.SOUL_SAND.block(),
+                        BlockIds.WATER, BlockItemIds.ICE.block(), BlockItemIds.PACKED_ICE.block());
 
         tag(RadiationTags.BLOCK_SHIELD_MID)
-                .add(Blocks.STONE, Blocks.COBBLESTONE, Blocks.DEEPSLATE,
-                        Blocks.LAPIS_BLOCK, Blocks.OBSIDIAN);
+                .add(BlockItemIds.STONE.block(), BlockItemIds.COBBLESTONE.block(), BlockItemIds.DEEPSLATE.block(),
+                        BlockItemIds.LAPIS_BLOCK.block(), BlockItemIds.OBSIDIAN.block());
 
         tag(RadiationTags.BLOCK_SHIELD_HEAVY)
-                .add(Blocks.IRON_BLOCK, Blocks.GOLD_BLOCK, Blocks.NETHERITE_BLOCK);
+                .add(BlockItemIds.IRON_BLOCK.block(), BlockItemIds.GOLD_BLOCK.block(), BlockItemIds.NETHERITE_BLOCK.block());
 
         tag(RadiationTags.BLOCK_SHIELD_EXTRA_HEAVY)
                 .addOptionalTag(cBlock("storage_blocks/lead"));
 
         tag(RadiationTags.BLOCK_SHIELD_EXTRA_HEAVY)
-                .add(Blocks.GOLD_BLOCK, Blocks.NETHERITE_BLOCK);
+                .add(BlockItemIds.GOLD_BLOCK.block(), BlockItemIds.NETHERITE_BLOCK.block());
 
-        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(Corium.CORIUM_BLOCK.get());
-        tag(BlockTags.NEEDS_IRON_TOOL).add(Corium.CORIUM_BLOCK.get());
-        tag(cBlock("storage_blocks")).add(Corium.CORIUM_BLOCK.get());
-        tag(cBlock("storage_blocks/corium")).add(Corium.CORIUM_BLOCK.get());
+        tag(BlockTags.MINEABLE_WITH_PICKAXE).add(Corium.CORIUM_BLOCK.getKey());
+        tag(BlockTags.NEEDS_IRON_TOOL).add(Corium.CORIUM_BLOCK.getKey());
+        tag(cBlock("storage_blocks")).add(Corium.CORIUM_BLOCK.getKey());
+        tag(cBlock("storage_blocks/corium")).add(Corium.CORIUM_BLOCK.getKey());
     }
 
     private static Identifier c(String path) {

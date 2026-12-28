@@ -20,7 +20,7 @@ tag = release["tag_name"]
 if not tag.endswith(version):
     raise ValueError(f"Release tag {tag!r} does not match mod_version {version!r}")
 
-jar = Path("build/libs") / f"{mod_id}-{version}.jar"
+jar = Path("build/libs") / f"{mod_id}-{minecraft_version}-{version}.jar"
 curseforge_file_id = os.environ.get("CURSEFORGE_FILE_ID")
 if not curseforge_file_id and not jar.is_file():
     raise FileNotFoundError(f"Distributable JAR missing: {jar}")
@@ -39,7 +39,7 @@ name = release.get("name") or f"Nuclear Radiation {version}"
 modrinth = {
     "project_id": "mSYf8LRC",
     "name": name,
-    "version_number": version,
+    "version_number": f"{minecraft_version}-{version}",
     "changelog": changelog,
     "dependencies": [],
     "game_versions": [minecraft_version],

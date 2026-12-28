@@ -28,7 +28,7 @@ public final class RadiationDebugControls {
         while (TOGGLE_KEY.consumeClick()) {
             enabled = !enabled;
             if (Minecraft.getInstance().player != null) {
-                Minecraft.getInstance().gui.setOverlayMessage(Component.translatable(
+                Minecraft.getInstance().gui.hud.setOverlayMessage(Component.translatable(
                         enabled ? "message.nuclear_radiation.debug_on" : "message.nuclear_radiation.debug_off"), true);
             }
             if (!enabled) clearCaches();

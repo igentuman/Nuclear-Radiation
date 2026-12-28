@@ -1,4 +1,4 @@
-package igentuman.nr.mixin;
+package igentuman.nr.mixin.core;
 
 import igentuman.nr.radiation.source.BlockSourceChangeProcessor;
 import net.minecraft.core.BlockPos;
@@ -13,9 +13,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkBlockChangeMixin {
 
-    @Inject(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;",
+    @Inject(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;",
             at = @At("RETURN"))
-    private void nuclear_radiation$recordBlockChange(BlockPos pos, BlockState state, boolean isMoving,
+    private void nuclear_radiation$recordBlockChange(BlockPos pos, BlockState state, int flags,
                                                       CallbackInfoReturnable<BlockState> cir) {
         if (cir.getReturnValue() == null) return;
         LevelChunk chunk = (LevelChunk) (Object) this;
